@@ -601,10 +601,10 @@ export default function App() {
         <main className="max-w-5xl mx-auto px-6 py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-7 space-y-5">
             <h1 className="text-3xl sm:text-4xl font-extrabold text-blue-950 tracking-tight leading-tight [text-wrap:balance]">
-              Gestão ágil de envios, recebimentos e indicadores de revisão editorial
+              Controle de envios e recebimentos — Departamento de Revisão
             </h1>
             <p className="text-base text-slate-600 leading-relaxed max-w-xl">
-              Substitua planilhas pesadas por um fluxo rápido para registrar capítulos enviados a revisores e bureaus, controlar prazos, validar entregas e acompanhar gráficos comparativos em tempo real.
+              Sistema interno da editora para registro de materiais enviados a revisores individuais e bureaus, acompanhamento de prazos, validação de entregas, controle de pagamentos e consulta de indicadores operacionais.
             </p>
             {authError && (
               <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
@@ -617,29 +617,33 @@ export default function App() {
                 onClick={handleLogin}
                 className="px-6 py-3 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0"
               >
-                Acessar painel do departamento
+                Acessar sistema
               </button>
             </div>
           </div>
 
           <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-            <h2 className="text-sm font-bold text-slate-900">O que já vem pronto no fluxo</h2>
+            <h2 className="text-sm font-bold text-slate-900">Funcionalidades</h2>
             <ul className="space-y-3 text-sm text-slate-600">
               <li className="flex items-start gap-2.5">
                 <span className="font-mono-tabular font-bold text-blue-700">01.</span>
-                <span>Lançamento rápido com geração automática de retranca, total em R$ e lead time.</span>
+                <span>Registro de envios com geração de retranca, cálculo do valor total e apuração de lead time.</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="font-mono-tabular font-bold text-blue-700">02.</span>
-                <span>Recebimento, validação e pagamento em um clique ou em lote.</span>
+                <span>Atualização de recebimento, validação de material e pagamento individual ou em lote.</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="font-mono-tabular font-bold text-blue-700">03.</span>
-                <span>Importação e exportação CSV compatível com a planilha atual de PNLD.</span>
+                <span>Importação e exportação em CSV com mapeamento das colunas da planilha de controle.</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="font-mono-tabular font-bold text-blue-700">04.</span>
-                <span>Painel completo de indicadores: Visão Geral, Bureau x Revisores por prova e gráficos mensais.</span>
+                <span>Configuração das listas suspensas, cadastro de revisores, bureaus e tarifas por página.</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span className="font-mono-tabular font-bold text-blue-700">05.</span>
+                <span>Indicadores de visão geral, comparativo Bureau x Revisores por etapa e gráficos mensais.</span>
               </li>
             </ul>
           </div>
