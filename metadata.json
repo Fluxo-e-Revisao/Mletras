@@ -1,0 +1,8 @@
+{
+  "name": "Multiverso das Letras — Gestão de Revisão",
+  "description": "Sistema ágil de gestão de envios, recebimentos, pagamentos e indicadores de produtividade do departamento de revisão editorial.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

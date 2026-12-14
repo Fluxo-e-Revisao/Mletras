@@ -1,0 +1,371 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'luiz.lourenamelo@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidDate(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidOptionalDate(d) {
+      return d is string && (d == '' || (d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$')));
+    }
+
+    // --- Workspace Relational Helpers ---
+    function isWorkspaceMember(workspaceId) {
+      return isSignedIn() && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid));
+    }
+
+    function memberRole(workspaceId) {
+      return get(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data.role;
+    }
+
+    function isWorkspaceEditor(workspaceId) {
+      return isWorkspaceMember(workspaceId) && memberRole(workspaceId) in ['owner', 'editor'];
+    }
+
+    function isWorkspaceOwner(workspaceId) {
+      return isWorkspaceMember(workspaceId) && memberRole(workspaceId) == 'owner';
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'activeWorkspaceId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'activeWorkspaceId', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        isValidId(data.activeWorkspaceId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspace(data) {
+      return data.keys().hasAll(['id', 'name', 'ownerId', 'defaultProject', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'ownerId', 'defaultProject', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        isValidId(data.ownerId) &&
+        data.defaultProject is string && data.defaultProject.size() >= 1 && data.defaultProject.size() <= 80 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceMember(data) {
+      return data.keys().hasAll(['uid', 'workspaceId', 'displayName', 'role', 'addedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'workspaceId', 'displayName', 'role', 'addedBy', 'createdAt']) &&
+        isValidId(data.uid) &&
+        isValidId(data.workspaceId) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.role in ['owner', 'editor', 'viewer'] &&
+        isValidId(data.addedBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidEditorialRecord(data) {
+      return data.keys().hasAll([
+          'workspaceId', 'createdBy', 'materia', 'retranca', 'projeto', 'anoSerie',
+          'unidade', 'capitulo', 'livro', 'etapa', 'revisor', 'tipoPrestador',
+          'statusMaterial', 'quantidadePaginas', 'valorPorPagina', 'valorTotal',
+          'dataEnvio', 'dataEntregaEstipulada', 'dataRecebimento',
+          'statusPagamento', 'dataPagamento', 'observacoes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'workspaceId', 'createdBy', 'materia', 'retranca', 'projeto', 'anoSerie',
+          'unidade', 'capitulo', 'livro', 'etapa', 'revisor', 'tipoPrestador',
+          'statusMaterial', 'quantidadePaginas', 'valorPorPagina', 'valorTotal',
+          'dataEnvio', 'dataEntregaEstipulada', 'dataRecebimento',
+          'statusPagamento', 'dataPagamento', 'observacoes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.workspaceId) &&
+        isValidId(data.createdBy) &&
+        data.materia is string && data.materia.size() >= 1 && data.materia.size() <= 80 &&
+        data.retranca is string && data.retranca.size() >= 1 && data.retranca.size() <= 160 &&
+        data.projeto is string && data.projeto.size() >= 1 && data.projeto.size() <= 80 &&
+        data.anoSerie is string && data.anoSerie.size() >= 1 && data.anoSerie.size() <= 40 &&
+        data.unidade is string && data.unidade.size() >= 1 && data.unidade.size() <= 40 &&
+        data.capitulo is string && data.capitulo.size() >= 1 && data.capitulo.size() <= 40 &&
+        data.livro is string && data.livro.size() >= 1 && data.livro.size() <= 20 &&
+        data.etapa in ['P0', 'P1', 'P2', 'P3', 'P4', 'BATIDA PDF', 'BATIDAS AVULSAS', 'BATIDA SUMÁRIO'] &&
+        data.revisor is string && data.revisor.size() >= 1 && data.revisor.size() <= 120 &&
+        data.tipoPrestador in ['REVISOR', 'BUREAU'] &&
+        data.statusMaterial in ['Enviado', 'Em Revisão', 'Recebido', 'Validado', 'Atrasado', 'Cancelado'] &&
+        (data.quantidadePaginas is int || data.quantidadePaginas is float) &&
+        data.quantidadePaginas >= 1 && data.quantidadePaginas <= 50000 &&
+        (data.valorPorPagina is int || data.valorPorPagina is float) &&
+        data.valorPorPagina >= 0 && data.valorPorPagina <= 10000 &&
+        (data.valorTotal is int || data.valorTotal is float) &&
+        data.valorTotal >= 0 && data.valorTotal <= 50000000 &&
+        isValidDate(data.dataEnvio) &&
+        isValidDate(data.dataEntregaEstipulada) &&
+        isValidOptionalDate(data.dataRecebimento) &&
+        data.statusPagamento in ['Pendente', 'Agendado', 'Efetuado'] &&
+        isValidOptionalDate(data.dataPagamento) &&
+        data.observacoes is string && data.observacoes.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProviderProfile(data) {
+      return data.keys().hasAll([
+          'workspaceId', 'createdBy', 'nome', 'tipoPrestador', 'valorPadraoPagina',
+          'especialidade', 'ativo', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'workspaceId', 'createdBy', 'nome', 'tipoPrestador', 'valorPadraoPagina',
+          'especialidade', 'ativo', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.workspaceId) &&
+        isValidId(data.createdBy) &&
+        data.nome is string && data.nome.size() >= 1 && data.nome.size() <= 120 &&
+        data.tipoPrestador in ['REVISOR', 'BUREAU'] &&
+        (data.valorPadraoPagina is int || data.valorPadraoPagina is float) &&
+        data.valorPadraoPagina >= 0 && data.valorPadraoPagina <= 10000 &&
+        data.especialidade is string && data.especialidade.size() <= 120 &&
+        data.ativo is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isStringList(arr, maxCount, maxItemLen) {
+      return arr is list &&
+        arr.size() >= 1 &&
+        arr.size() <= maxCount &&
+        arr[0] is string &&
+        arr[0].size() >= 1 &&
+        arr[0].size() <= maxItemLen;
+    }
+
+    function isValidWorkspaceLists(data) {
+      return data.keys().hasAll([
+          'workspaceId', 'updatedBy', 'projetos', 'materias', 'anosSeries',
+          'unidades', 'capitulos', 'livros', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'workspaceId', 'updatedBy', 'projetos', 'materias', 'anosSeries',
+          'unidades', 'capitulos', 'livros', 'updatedAt'
+        ]) &&
+        isValidId(data.workspaceId) &&
+        isValidId(data.updatedBy) &&
+        isStringList(data.projetos, 100, 80) &&
+        isStringList(data.materias, 100, 80) &&
+        isStringList(data.anosSeries, 100, 40) &&
+        isStringList(data.unidades, 100, 40) &&
+        isStringList(data.capitulos, 100, 40) &&
+        isStringList(data.livros, 100, 20) &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == userId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        (isOwner(userId) || isAdmin()) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'activeWorkspaceId', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /workspaces/{workspaceId} {
+      allow get: if isValidId(workspaceId) && (isWorkspaceMember(workspaceId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() &&
+        isValidId(workspaceId) &&
+        isValidWorkspace(incoming()) &&
+        incoming().id == workspaceId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid));
+      allow update: if isVerified() &&
+        isValidId(workspaceId) &&
+        isValidWorkspace(incoming()) &&
+        (isWorkspaceOwner(workspaceId) || isAdmin()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'defaultProject', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(workspaceId) && (isWorkspaceOwner(workspaceId) || isAdmin());
+
+      match /members/{memberId} {
+        allow get: if isValidId(workspaceId) && isValidId(memberId) && (isWorkspaceMember(workspaceId) || isAdmin());
+        allow list: if isValidId(workspaceId) && (isWorkspaceMember(workspaceId) || isAdmin());
+        allow create: if isVerified() &&
+          isValidId(workspaceId) &&
+          isValidId(memberId) &&
+          isValidWorkspaceMember(incoming()) &&
+          incoming().uid == memberId &&
+          incoming().workspaceId == workspaceId &&
+          incoming().createdAt == request.time &&
+          (
+            (
+              memberId == request.auth.uid &&
+              incoming().role == 'owner' &&
+              incoming().addedBy == request.auth.uid &&
+              getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerId == request.auth.uid
+            ) ||
+            (
+              (isWorkspaceOwner(workspaceId) || isAdmin()) &&
+              incoming().addedBy == request.auth.uid
+            )
+          );
+        allow update: if isVerified() &&
+          isValidId(workspaceId) &&
+          isValidId(memberId) &&
+          isValidWorkspaceMember(incoming()) &&
+          (isWorkspaceOwner(workspaceId) || isAdmin()) &&
+          incoming().uid == existing().uid &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().addedBy == existing().addedBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName']);
+        allow delete: if isVerified() &&
+          isValidId(workspaceId) &&
+          isValidId(memberId) &&
+          (isWorkspaceOwner(workspaceId) || isAdmin() || request.auth.uid == memberId);
+      }
+
+      match /records/{recordId} {
+        allow get: if isValidId(workspaceId) && isValidId(recordId) && (isWorkspaceMember(workspaceId) || isAdmin());
+        allow list: if isValidId(workspaceId) && (isWorkspaceMember(workspaceId) || isAdmin());
+        allow create: if isVerified() &&
+          isValidId(workspaceId) &&
+          isValidId(recordId) &&
+          isValidEditorialRecord(incoming()) &&
+          incoming().workspaceId == workspaceId &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isWorkspaceEditor(workspaceId) || isAdmin());
+        allow update: if isVerified() &&
+          isValidId(workspaceId) &&
+          isValidId(recordId) &&
+          isValidEditorialRecord(incoming()) &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (existing().statusMaterial != 'Cancelado' || isWorkspaceOwner(workspaceId) || isAdmin()) &&
+          (isWorkspaceEditor(workspaceId) || isAdmin()) &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['statusMaterial', 'dataRecebimento', 'observacoes', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['statusPagamento', 'dataPagamento', 'observacoes', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'materia', 'retranca', 'projeto', 'anoSerie', 'unidade', 'capitulo',
+              'livro', 'etapa', 'revisor', 'tipoPrestador', 'statusMaterial',
+              'quantidadePaginas', 'valorPorPagina', 'valorTotal',
+              'dataEnvio', 'dataEntregaEstipulada', 'dataRecebimento',
+              'statusPagamento', 'dataPagamento', 'observacoes', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(workspaceId) &&
+          isValidId(recordId) &&
+          isVerified() &&
+          (isWorkspaceEditor(workspaceId) || isAdmin());
+      }
+
+      match /providers/{providerId} {
+        allow get: if isValidId(workspaceId) && isValidId(providerId) && (isWorkspaceMember(workspaceId) || isAdmin());
+        allow list: if isValidId(workspaceId) && (isWorkspaceMember(workspaceId) || isAdmin());
+        allow create: if isVerified() &&
+          isValidId(workspaceId) &&
+          isValidId(providerId) &&
+          isValidProviderProfile(incoming()) &&
+          incoming().workspaceId == workspaceId &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isWorkspaceEditor(workspaceId) || isAdmin());
+        allow update: if isVerified() &&
+          isValidId(workspaceId) &&
+          isValidId(providerId) &&
+          isValidProviderProfile(incoming()) &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (isWorkspaceEditor(workspaceId) || isAdmin()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'nome', 'tipoPrestador', 'valorPadraoPagina', 'especialidade', 'ativo', 'updatedAt'
+          ]);
+        allow delete: if isValidId(workspaceId) &&
+          isValidId(providerId) &&
+          isVerified() &&
+          (isWorkspaceEditor(workspaceId) || isAdmin());
+      }
+
+      match /settings/{settingId} {
+        allow get: if isValidId(workspaceId) && isValidId(settingId) && (isWorkspaceMember(workspaceId) || isAdmin());
+        allow list: if isValidId(workspaceId) && (isWorkspaceMember(workspaceId) || isAdmin());
+        allow create: if isVerified() &&
+          isValidId(workspaceId) &&
+          settingId == 'lists' &&
+          isValidWorkspaceLists(incoming()) &&
+          incoming().workspaceId == workspaceId &&
+          incoming().updatedBy == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          (isWorkspaceEditor(workspaceId) || isAdmin());
+        allow update: if isVerified() &&
+          isValidId(workspaceId) &&
+          settingId == 'lists' &&
+          isValidWorkspaceLists(incoming()) &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().updatedBy == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          (isWorkspaceEditor(workspaceId) || isAdmin()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'updatedBy', 'projetos', 'materias', 'anosSeries', 'unidades', 'capitulos', 'livros', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+    }
+  }
+}

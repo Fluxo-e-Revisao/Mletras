@@ -1,0 +1,367 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil privado do usuário autenticado e workspace ativo.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "activeWorkspaceId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "activeWorkspaceId", "createdAt", "updatedAt"]
+    },
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Espaço de trabalho editorial do departamento de revisão.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "defaultProject": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "ownerId", "defaultProject", "createdAt", "updatedAt"]
+    },
+    "WorkspaceMember": {
+      "title": "WorkspaceMember",
+      "description": "Membro autorizado a ler e editar registros do workspace editorial.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "editor", "viewer"]
+        },
+        "addedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "workspaceId", "displayName", "role", "addedBy", "createdAt"]
+    },
+    "EditorialRecord": {
+      "title": "EditorialRecord",
+      "description": "Registro de envio, recebimento, validação e pagamento de material editorial.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "materia": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "retranca": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "projeto": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "anoSerie": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "unidade": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "capitulo": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "livro": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "etapa": {
+          "type": "string",
+          "enum": ["P0", "P1", "P2", "P3", "P4", "BATIDA PDF", "BATIDAS AVULSAS", "BATIDA SUMÁRIO"]
+        },
+        "revisor": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "tipoPrestador": {
+          "type": "string",
+          "enum": ["REVISOR", "BUREAU"]
+        },
+        "statusMaterial": {
+          "type": "string",
+          "enum": ["Enviado", "Em Revisão", "Recebido", "Validado", "Atrasado", "Cancelado"]
+        },
+        "quantidadePaginas": {
+          "type": "number"
+        },
+        "valorPorPagina": {
+          "type": "number"
+        },
+        "valorTotal": {
+          "type": "number"
+        },
+        "dataEnvio": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "dataEntregaEstipulada": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "dataRecebimento": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "statusPagamento": {
+          "type": "string",
+          "enum": ["Pendente", "Agendado", "Efetuado"]
+        },
+        "dataPagamento": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "observacoes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "createdBy",
+        "materia",
+        "retranca",
+        "projeto",
+        "anoSerie",
+        "unidade",
+        "capitulo",
+        "livro",
+        "etapa",
+        "revisor",
+        "tipoPrestador",
+        "statusMaterial",
+        "quantidadePaginas",
+        "valorPorPagina",
+        "valorTotal",
+        "dataEnvio",
+        "dataEntregaEstipulada",
+        "dataRecebimento",
+        "statusPagamento",
+        "dataPagamento",
+        "observacoes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProviderProfile": {
+      "title": "ProviderProfile",
+      "description": "Cadastro de revisores individuais e bureaus com tarifa padrão por página.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nome": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "tipoPrestador": {
+          "type": "string",
+          "enum": ["REVISOR", "BUREAU"]
+        },
+        "valorPadraoPagina": {
+          "type": "number"
+        },
+        "especialidade": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "ativo": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "createdBy",
+        "nome",
+        "tipoPrestador",
+        "valorPadraoPagina",
+        "especialidade",
+        "ativo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkspaceLists": {
+      "title": "WorkspaceLists",
+      "description": "Opções configuráveis das listas suspensas do formulário editorial.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projetos": {
+          "type": "array"
+        },
+        "materias": {
+          "type": "array"
+        },
+        "anosSeries": {
+          "type": "array"
+        },
+        "unidades": {
+          "type": "array"
+        },
+        "capitulos": {
+          "type": "array"
+        },
+        "livros": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "updatedBy",
+        "projetos",
+        "materias",
+        "anosSeries",
+        "unidades",
+        "capitulos",
+        "livros",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfil privado do usuário autenticado (PII isolada)."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Metadados do workspace editorial."
+    },
+    "/workspaces/{workspaceId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/WorkspaceMember" },
+      "description": "Membros autorizados do workspace editorial."
+    },
+    "/workspaces/{workspaceId}/records/{recordId}": {
+      "schema": { "$ref": "#/entities/EditorialRecord" },
+      "description": "Registros de envios, recebimentos e pagamentos de revisão editorial."
+    },
+    "/workspaces/{workspaceId}/providers/{providerId}": {
+      "schema": { "$ref": "#/entities/ProviderProfile" },
+      "description": "Prestadores (revisores e bureaus) e valores padrão."
+    },
+    "/workspaces/{workspaceId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/WorkspaceLists" },
+      "description": "Listas suspensas personalizáveis do workspace editorial."
+    }
+  }
+}
